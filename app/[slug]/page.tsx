@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
-import { services, base, meta } from "../data";
+import { services, base, meta, plans } from "../data";
 import { Faq, Poster } from "../sections";
 import { Start, Plans } from "../interactive";
 type Props = { params: Promise<{ slug: string }> };
+export function generateStaticParams() {
+  return services.map(({ slug }) => ({ slug }));
+}
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   const entry = services.find((s) => s.slug === slug);
@@ -17,18 +20,41 @@ export default async function Service({ params }: Props) {
   const data = {
     "@context": "https://schema.org",
     "@type": "Service",
+    "@id": base + "/" + slug + "#service",
+    image: base + "/shot-" + i + ".webp",
     serviceType: s.name,
     name: s.title,
     url: base + "/" + slug,
     description: s.desc,
     provider: { "@id": base + "/#studio" },
     areaServed: i ? "Jaipur" : "India",
+    offers: plans[i].map((plan) => ({
+      "@type": "Offer",
+      name: plan.title,
+      description: plan.unit + ". " + plan.detail,
+      url: base + "/" + slug + "#pricing",
+      ...(plan.price.startsWith("₹") ? {
+        priceCurrency: "INR",
+        price: plan.price.replace(/[^0-9]/g, ""),
+      } : {}),
+    })),
   };
   return (
     <main id="main">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "DekhJi Studios", item: base + "/" },
+            { "@type": "ListItem", position: 2, name: s.name, item: base + "/" + slug },
+          ],
+        }) }}
       />
       <section className="wrap entry">
         <div>
@@ -37,7 +63,7 @@ export default async function Service({ params }: Props) {
           </a>
           <p className="label">{s.scope}</p>
           <h1>
-            {s.headline}
+            {s.headline}{" "}
             <br />
             <em>{s.accent}</em>
           </h1>

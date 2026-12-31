@@ -250,10 +250,10 @@ function Brief({ selection }: { selection: Modal }) {
           />
         </label>
         <label>
-          Email
+          Email{direct ? " (optional)" : ""}
           <input
             name="email"
-            required
+            required={!direct}
             type="email"
             maxLength={254}
             autoComplete="email"
@@ -311,8 +311,9 @@ function Brief({ selection }: { selection: Modal }) {
       </label>
       <input type="hidden" name="url" value="" />
       <p className="note">
-        We’ll store your details to reply to this enquiry. No payment or booking
-        is made here.
+        {direct
+          ? "Your details will open in a WhatsApp draft. Review it and tap Send. This site doesn’t save your draft."
+          : "We’ll store your details to reply to this enquiry. No payment or booking is made here."}
       </p>
       {status === "error" && (
         <p role="alert">
@@ -321,7 +322,7 @@ function Brief({ selection }: { selection: Modal }) {
       )}
       <button className="pill" disabled={status === "sending"}>
         {status === "sending"
-          ? "Sending…"
+          ? (direct ? "Opening WhatsApp…" : "Sending…")
           : direct
             ? "Continue to WhatsApp"
             : "Send brief"}
