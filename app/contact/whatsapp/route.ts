@@ -1,5 +1,23 @@
-import { services, plans, whatsapp } from "../../data";
+import { services, plans } from "../../data";
 export const dynamic = "force-dynamic";
+
+// Only used by the server. This business destination is visible when WhatsApp opens.
+function destination() {
+  const digits = (process.env.WHATSAPP_NUMBER || "").replace(/\D/g, "");
+  if (!/^[1-9]\d{7,14}$/.test(digits)) return null;
+  const number = digits;
+  return "https://wa.me/" + number;
+}
+
+// The draft stays on the visitor's device until they open WhatsApp.
+export function POST() {
+  const target = destination();
+  if (!target) return unavailable();
+  return Response.json({ destination: target }, {
+    headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" }
+  });
+}
+
 export function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const i = services.findIndex(
@@ -29,7 +47,9 @@ export function GET(request: Request) {
       "What dates are available for a shoot?",
       "Could you share a quote and the next steps?",
     ][i] || "Could you help me choose a package?";
-  const url = new URL(whatsapp);
+  const target = destination();
+  if (!target) return unavailable();
+  const url = new URL(target);
   url.searchParams.set("text", intro + interest + " " + ask);
   return new Response(null, {
     status: 302,
@@ -39,5 +59,12 @@ export function GET(request: Request) {
       "X-Robots-Tag": "noindex",
       "Referrer-Policy": "no-referrer",
     },
+  });
+}
+
+function unavailable() {
+  return new Response("WhatsApp is unavailable. Please email devendra01032006@gmail.com to discuss your project.", {
+    status: 503,
+    headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
   });
 }

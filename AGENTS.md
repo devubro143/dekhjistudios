@@ -14,14 +14,14 @@ At handoff, git rev-parse --show-toplevel resolved to the user's HOME DIRECTORY.
 
 - / is the landing page in app/page.tsx. app/layout.tsx includes the global shell, fonts and structured data. app/globals.css controls styling. app/sections.tsx renders shared content.
 - app/[slug]/page.tsx renders /podcast-clipping for Indian podcast creators, /ugc-creator-jaipur for brand and cafe shoots and /jaipur-business-stories for founder films.
-- app/data.ts is the source of truth for package names, INR prices, inclusions, FAQs, SEO and WhatsApp destination. Podcast packages currently cost INR 1,200, 6,500 and 10,000. UGC packages cost INR 2,000, 4,500 and 8,000. Founder films are quoted individually. Confirm commercial terms with Devendra before changing them.
+- app/data.ts is the source of truth for package names, INR prices, inclusions, FAQs and SEO. Podcast packages currently cost INR 1,200, 6,500 and 10,000. UGC packages cost INR 2,000, 4,500 and 8,000. Founder films are quoted individually. Confirm commercial terms with Devendra before changing them.
 - app/interactive.tsx handles navigation, pricing, video and brief dialogs, and footer email. app/contact/whatsapp/route.ts builds service and plan specific redirects. Service order is shared by plans, prompts, clips and redirect text. Keep their indices aligned.
 - public contains logos, Jaipur images, fonts and licences, studio-card.jpg, showreel.mp4 and reel-0 through reel-2. Preserve concept labels and avoid invented client claims.
 - app/robots.ts and app/sitemap.ts generate crawler endpoints. next.config.mjs derives the canonical origin and contact mode at build time.
 
 ## Contact behavior
 
-Default mode needs no secrets. The brief opens a WhatsApp draft with the visitor's details in the URL. They must tap Send. No server record is created. Keep that disclosure visible and avoid logging draft URLs. Direct WhatsApp links are also available.
+Set the server-only WHATSAPP_NUMBER in Preview and Production with the international country code before deploying. Never commit the number. The brief opens a WhatsApp draft with the visitor's details in the URL. They must tap Send. No server record is created. Keep that disclosure visible and avoid logging draft URLs. Direct WhatsApp links are also available.
 
 Optional storage mode requires a private PostgreSQL database, schema.sql and a server-only DATABASE_URL with TLS. Rebuild after changing it. next.config.mjs derives NEXT_PUBLIC_DIRECT automatically. POST /api/enquiry validates with Zod and deduplicates by UUID. Missing database or write failure returns 503 for valid requests. No automatic email alerts, admin inbox or migration of old leads is included. Before enabling this mode, add rate limiting, review privacy and retention, test a valid insert and duplicate retry in staging, and verify failure handling. Real database writes remain untested.
 

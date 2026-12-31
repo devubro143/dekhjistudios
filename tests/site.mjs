@@ -21,3 +21,15 @@ test('reject invalid enquiry', async()=>{
   const result = await fetch(base+'/api/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
   assert.equal(result.status,400)
 })
+
+test('WhatsApp brief and direct button use the same destination',async()=>{
+  const button = await fetch(base+'/contact/whatsapp?service=ugc-creator-jaipur&plan=Jaipur%20shoot',{redirect:'manual'})
+  assert.equal(button.status,302)
+  const url = new URL(button.headers.get('location'))
+  const res = await fetch(base+'/contact/whatsapp',{method:'POST'})
+  assert.equal(res.status,200)
+  assert.equal((await res.json()).destination,url.origin+url.pathname)
+  assert.match(url.searchParams.get('text'),/Jaipur shoot/)
+  const html=await (await fetch(base+'/')).text()
+  assert.ok(!html.includes(url.pathname.slice(1)))
+})

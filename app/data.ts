@@ -1,5 +1,4 @@
 export const base = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-export const whatsapp = "https://wa.me/919376813483";
 export const direct = process.env.NEXT_PUBLIC_DIRECT === "true";
 export const services = [
   {
@@ -194,7 +193,7 @@ export const common = [
   ],
   [
     "What happens after I send a brief?",
-    "Devendra reviews your project and follows up by email to agree on the scope, price, usage rights and delivery date. A brief alone doesn’t book a shoot.",
+    "Devendra reviews your project and follows up on WhatsApp or by email to agree on the scope, price, usage rights and delivery date. A brief alone doesn’t book a shoot.",
   ],
   [
     "How do payments and revisions work?",

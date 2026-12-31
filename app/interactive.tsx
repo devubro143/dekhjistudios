@@ -17,7 +17,7 @@ import {
   Plus,
   ChevronDown,
 } from "lucide-react";
-import { services, plans, whatsapp, direct } from "./data";
+import { services, plans, direct } from "./data";
 type Modal = { kind: "brief" | "reel"; index: number; plan?: string };
 const Show = createContext<(m: Modal) => void>(() => {});
 export function Start({
@@ -195,8 +195,18 @@ function Brief({ selection }: { selection: Modal }) {
       ]
         .filter(Boolean)
         .join("\n");
-      window.location.assign(whatsapp + "?text=" + encodeURIComponent(message));
-      update("");
+      try {
+        const res = await fetch("/contact/whatsapp", { method: "POST" });
+        if (!res.ok) throw new Error();
+        const { destination } = await res.json();
+        const url = new URL(destination);
+        if (url.origin !== "https://wa.me" || !/^\/\d+$/.test(url.pathname)) throw new Error();
+        url.searchParams.set("text", message);
+        window.location.assign(url.href);
+        update("");
+      } catch {
+        update("error");
+      }
       return;
     }
     try {
@@ -317,7 +327,7 @@ function Brief({ selection }: { selection: Modal }) {
       </p>
       {status === "error" && (
         <p role="alert">
-          Couldn’t save the brief. Check your details and try again.
+          {direct ? <>Couldn’t open WhatsApp. Email <a className="line" href="mailto:devendra01032006@gmail.com">Devendra</a> instead.</> : "Couldn’t save the brief. Check your details and try again."}
         </p>
       )}
       <button className="pill" disabled={status === "sending"}>
