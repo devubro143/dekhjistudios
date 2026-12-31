@@ -1,6 +1,5 @@
-import { Plus, Play } from "lucide-react";
-import { services } from "./data";
-import { PlayFilm } from "./interactive";
+import { Plus } from "lucide-react";
+import { SmartReel } from "./interactive";
 export function Faq({ items }: { items: string[][] }) {
   return (
     <section id="faq" className="block wrap split">
@@ -22,26 +21,7 @@ export function Faq({ items }: { items: string[][] }) {
   );
 }
 export function Poster({ i }: { i: number }) {
-  const s = services[i];
-  return (
-    <PlayFilm className="poster" index={i}>
-      <img
-        src={"/shot-" + i + ".webp"}
-        width="547"
-        height="941"
-        alt={s.alt}
-        loading="lazy"
-      />
-      <span className="time">0:08</span>
-      <span className="play">
-        <Play size={22} fill="currentColor" />
-      </span>
-      <span className="cap">
-        <small>{s.name}</small>
-        <strong>{s.project}</strong>
-      </span>
-    </PlayFilm>
-  );
+  return <SmartReel index={i} />;
 }
 export function Spark() {
   return (

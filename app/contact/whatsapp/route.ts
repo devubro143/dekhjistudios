@@ -1,10 +1,27 @@
-import { services, plans, whatsapp } from "../../data";
+import { services, plans, contentStudio, whatsapp } from "../../data";
 export const dynamic = "force-dynamic";
 export function GET(request: Request) {
   const params = new URL(request.url).searchParams;
-  const i = services.findIndex(
-    (service) => service.slug === params.get("service"),
-  );
+  const slug = params.get("service");
+  if (slug === contentStudio.slug) {
+    const intro = "Hi Devendra! I found DekhJi Studios through your website.";
+    const url = new URL(whatsapp);
+    url.searchParams.set(
+      "text",
+      intro +
+        " I'm interested in the Content Studio monthly plan. Could you share options, a custom quote and next steps?",
+    );
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: url.href,
+        "Cache-Control": "private, no-store",
+        "X-Robots-Tag": "noindex",
+        "Referrer-Policy": "no-referrer",
+      },
+    });
+  }
+  const i = services.findIndex((service) => service.slug === slug);
   const plan = plans[i]?.find((entry) => entry.title === params.get("plan"));
   const service = [
     "podcast clipping",

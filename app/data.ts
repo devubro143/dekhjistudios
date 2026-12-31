@@ -187,6 +187,66 @@ export const plans = [
     },
   ],
 ];
+export const reels = [
+  {
+    poster: "/shot-0.webp",
+    preview: "/reel-0.mp4",
+    full: "/reel-0.mp4",
+    duration: "0:08",
+    label: "Concept edit · AI imagery · Preview",
+  },
+  {
+    poster: "/shot-1.webp",
+    preview: "/reel-1.mp4",
+    full: "/reel-1.mp4",
+    duration: "0:08",
+    label: "Concept edit · AI imagery · Preview",
+  },
+  {
+    poster: "/shot-2.webp",
+    preview: "/reel-2.mp4",
+    full: "/reel-2.mp4",
+    duration: "0:08",
+    label: "Concept edit · AI imagery · Preview",
+  },
+];
+export const showreel = {
+  src: "/showreel.mp4",
+  label: "Studio showreel",
+  caption: "Concept edit · AI imagery · Tap sound if muted",
+};
+export const profile = {
+  name: "Devendra Gupta",
+  initials: "DG",
+  role: "Founder, Host & Video Editor",
+  location: "Jaipur, Rajasthan, India",
+  languages: ["Hindi", "Hinglish", "English"],
+  email: "devendra01032006@gmail.com",
+  photo: null as string | null,
+  headline: "Built by a creator, for creators & local brands.",
+  bio: [
+    "Hi, I’m Devendra Gupta — founder and host of DekhJi Studios in Jaipur.",
+    "My favourite place to start a shoot is behind the counter. What do customers ask every day? Which product took five tries to get right? Those answers usually become the opening lines of our videos.",
+    "I edit podcast clips remotely for creators across India and shoot on-camera UGC and founder stories on location in Jaipur in Hindi, Hinglish and English.",
+  ],
+  socials: [] as { label: string; url: string }[],
+};
+export const contentStudio = {
+  slug: "content-studio",
+  name: "Content Studio",
+  title: "Your ongoing short-form content desk",
+  price: "Custom",
+  unit: "Monthly quote",
+  detail:
+    "For founders, podcasts and Jaipur brands that want a steady stream of short-form videos — combining fast-paced editing, hooks, shoots and optional posting in one monthly plan.",
+  includes: [
+    "Monthly hook planning & shoot or episode calendar",
+    "Fast-paced vertical edits with checked Hindi / Hinglish / English captions",
+    "Mix of podcast clips, founder talking-heads or product demos",
+    "Optional scheduling on Instagram Reels & YouTube Shorts",
+  ],
+  note: "Final monthly INR retainers are quoted by video volume, shoot days and usage rights.",
+};
 export const common = [
   [
     "Do you work outside Jaipur?",

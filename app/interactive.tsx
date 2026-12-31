@@ -14,12 +14,22 @@ import {
   Menu,
   MessageCircle,
   Check,
-  Plus,
   ChevronDown,
+  Volume2,
 } from "lucide-react";
-import { services, plans, whatsapp, direct } from "./data";
+import {
+  services,
+  plans,
+  reels,
+  showreel,
+  contentStudio,
+  profile,
+  whatsapp,
+  direct,
+} from "./data";
 type Modal = { kind: "brief" | "reel"; index: number; plan?: string };
 const Show = createContext<(m: Modal) => void>(() => {});
+const ModalOpen = createContext<boolean>(false);
 export function Start({
   service,
   plan = "",
@@ -54,17 +64,23 @@ export function Start({
     </button>
   );
 }
-function Chat({
+export function Chat({
   service,
   plan,
+  slug,
   className = "orange",
+  children,
 }: {
   service?: number;
   plan?: string;
+  slug?: string;
   className?: string;
+  children?: ReactNode;
 }) {
   const params = new URLSearchParams();
-  if (service !== undefined) params.set("service", services[service].slug);
+  if (slug) params.set("service", slug);
+  else if (service !== undefined && services[service])
+    params.set("service", services[service].slug);
   if (plan) params.set("plan", plan);
   const href =
     "/contact/whatsapp" + (params.size ? "?" + params.toString() : "");
@@ -75,7 +91,7 @@ function Chat({
       rel="noopener noreferrer nofollow"
       className={"pill " + className}
       onClick={(event) => {
-        if (service === undefined) {
+        if (!slug && service === undefined) {
           const current = services.find(
             (s) => window.location.pathname.split("/")[1] === s.slug,
           );
@@ -87,7 +103,7 @@ function Chat({
       }}
     >
       <MessageCircle size={19} strokeWidth={2.4} />
-      {plan ? "Ask on WhatsApp" : "WhatsApp"}
+      {children || (plan ? "Ask on WhatsApp" : "WhatsApp")}
     </a>
   );
 }
@@ -104,7 +120,9 @@ export function PlayFilm({
   return (
     <button
       aria-label={
-        index < 0 ? "Play studio showreel" : "Watch " + services[index].project
+        index < 0
+          ? "Play studio showreel"
+          : "Watch " + services[index].project + " with sound"
       }
       className={className}
       onClick={() => show({ kind: "reel", index })}
@@ -113,14 +131,169 @@ export function PlayFilm({
     </button>
   );
 }
+export function SmartReel({ index }: { index: number }) {
+  const s = services[index];
+  const r = reels[index];
+  const modalOpen = useContext(ModalOpen);
+  const show = useContext(Show);
+  const wrapRef = useRef<HTMLButtonElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const inViewRef = useRef(false);
+  const loadedRef = useRef(false);
+  const modalOpenRef = useRef(modalOpen);
+  const [playing, setPlaying] = useState(false);
+
+  modalOpenRef.current = modalOpen;
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    const vid = videoRef.current;
+    if (!el || !vid) return;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const pauseVideo = () => {
+      if (!vid.paused) vid.pause();
+      setPlaying(false);
+    };
+
+    const tryPlay = () => {
+      if (
+        prefersReduced ||
+        !inViewRef.current ||
+        document.hidden ||
+        modalOpenRef.current
+      ) {
+        pauseVideo();
+        return;
+      }
+      if (!loadedRef.current) {
+        vid.src = r.preview;
+        loadedRef.current = true;
+      }
+      const p = vid.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => setPlaying(false));
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        inViewRef.current = entry.isIntersecting && entry.intersectionRatio >= 0.45;
+        if (inViewRef.current) tryPlay();
+        else pauseVideo();
+      },
+      { threshold: [0, 0.45, 0.75] },
+    );
+    observer.observe(el);
+
+    const onVisibility = () => {
+      if (document.hidden) pauseVideo();
+      else tryPlay();
+    };
+    const onBlurOrHide = () => pauseVideo();
+    const onFocusOrShow = () => {
+      if (!document.hidden && inViewRef.current && !modalOpenRef.current)
+        tryPlay();
+    };
+    const onPlaying = () => setPlaying(true);
+    const onPause = () => setPlaying(false);
+
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onBlurOrHide);
+    window.addEventListener("blur", onBlurOrHide);
+    window.addEventListener("pageshow", onFocusOrShow);
+    window.addEventListener("focus", onFocusOrShow);
+    vid.addEventListener("playing", onPlaying);
+    vid.addEventListener("pause", onPause);
+
+    return () => {
+      pauseVideo();
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", onBlurOrHide);
+      window.removeEventListener("blur", onBlurOrHide);
+      window.removeEventListener("pageshow", onFocusOrShow);
+      window.removeEventListener("focus", onFocusOrShow);
+      vid.removeEventListener("playing", onPlaying);
+      vid.removeEventListener("pause", onPause);
+    };
+  }, [r.preview]);
+
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    if (modalOpen) {
+      if (!vid.paused) vid.pause();
+      setPlaying(false);
+    } else if (
+      inViewRef.current &&
+      !document.hidden &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      loadedRef.current
+    ) {
+      vid.play().catch(() => setPlaying(false));
+    }
+  }, [modalOpen]);
+
+  return (
+    <button
+      ref={wrapRef}
+      className={"poster" + (playing ? " is-playing" : "")}
+      aria-label={"Watch " + s.project + " with sound"}
+      onClick={() => show({ kind: "reel", index })}
+    >
+      <img
+        src={r.poster}
+        width="547"
+        height="941"
+        alt={s.alt}
+        loading="lazy"
+      />
+      <video
+        ref={videoRef}
+        className="preview-video"
+        muted
+        loop
+        playsInline
+        preload="none"
+        poster={r.poster}
+        aria-hidden="true"
+      />
+      <span className="time">
+        {playing ? (
+          <>
+            <Volume2 size={13} strokeWidth={2.5} aria-hidden="true" />
+            Tap for sound
+          </>
+        ) : (
+          r.duration
+        )}
+      </span>
+      <span className="play" aria-hidden="true">
+        <Play size={22} fill="currentColor" />
+      </span>
+      <span className="cap">
+        <small>{s.name}</small>
+        <strong>{s.project}</strong>
+      </span>
+    </button>
+  );
+}
 export function Plans({
   initial = 0,
   single = false,
+  showPricingLink = false,
 }: {
   initial?: number;
   single?: boolean;
+  showPricingLink?: boolean;
 }) {
   const [i, choose] = useState(initial);
+  const isStudio = i === 3;
   return (
     <section id="pricing" className="block pricing">
       <div className="wrap">
@@ -131,45 +304,82 @@ export function Plans({
           </h2>
           {!single && (
             <div className="switch" role="group" aria-label="Choose service">
-              {["Podcast clips", "UGC", "Stories"].map((s, j) => (
-                <button
-                  aria-pressed={i === j}
-                  key={s}
-                  onClick={() => choose(j)}
-                >
-                  {s}
-                </button>
-              ))}
+              {["Podcast clips", "UGC", "Stories", "Content Studio"].map(
+                (s, j) => (
+                  <button
+                    aria-pressed={i === j}
+                    key={s}
+                    onClick={() => choose(j)}
+                  >
+                    {s}
+                  </button>
+                ),
+              )}
             </div>
           )}
         </div>
-        <div className={"prices " + (i === 2 ? "wide" : "")} aria-live="polite">
-          {plans[i].map((p, j) => (
-            <article key={p.title}>
-              <span className="label">{p.title}</span>
-              <h3>{p.price}</h3>
-              <b>{p.unit}</b>
-              <p>{p.detail}</p>
-              <Chat
-                service={i}
-                plan={p.title}
-                className={j === 1 ? "orange" : "outline"}
-              />
-              <Start service={i} plan={p.title} className="instead">
+        {isStudio ? (
+          <div className="prices wide" aria-live="polite">
+            <article className="studio-card">
+              <span className="label">{contentStudio.name}</span>
+              <h3>{contentStudio.price}</h3>
+              <b>{contentStudio.unit}</b>
+              <p>{contentStudio.detail}</p>
+              <ul className="studio-list">
+                {contentStudio.includes.map((item) => (
+                  <li key={item}>
+                    <Check size={17} strokeWidth={2.6} aria-hidden="true" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <Chat slug={contentStudio.slug} className="orange">
+                Ask on WhatsApp
+              </Chat>
+              <Start service={3} plan={contentStudio.name} className="instead">
                 Send a brief
               </Start>
             </article>
-          ))}
+          </div>
+        ) : (
+          <div
+            className={"prices " + (i === 2 ? "wide" : "")}
+            aria-live="polite"
+          >
+            {plans[i].map((p, j) => (
+              <article key={p.title}>
+                <span className="label">{p.title}</span>
+                <h3>{p.price}</h3>
+                <b>{p.unit}</b>
+                <p>{p.detail}</p>
+                <Chat
+                  service={i}
+                  plan={p.title}
+                  className={j === 1 ? "orange" : "outline"}
+                />
+                <Start service={i} plan={p.title} className="instead">
+                  Send a brief
+                </Start>
+              </article>
+            ))}
+          </div>
+        )}
+        <div className="pricefoot">
+          <p className="note">
+            {isStudio
+              ? contentStudio.note
+              : [
+                  "One revision per batch. The 12-clip plans cover up to two episodes and 120 minutes of footage in total.",
+                  "Includes organic use on your brand’s channels. Paid ads, raw files and extra locations are quoted separately.",
+                  "Have a story tip? Send it through the same form for editorial consideration.",
+                ][i]}
+          </p>
+          {showPricingLink && (
+            <a className="line" href="/pricing">
+              Compare all packages
+            </a>
+          )}
         </div>
-        <p className="note">
-          {
-            [
-              "One revision per batch. The 12-clip plans cover up to two episodes and 120 minutes of footage in total.",
-              "Includes organic use on your brand’s channels. Paid ads, raw files and extra locations are quoted separately.",
-              "Have a story tip? Send it through the same form for editorial consideration.",
-            ][i]
-          }
-        </p>
       </div>
     </section>
   );
@@ -179,6 +389,11 @@ function Brief({ selection }: { selection: Modal }) {
     [plan, setPlan] = useState(selection.plan || ""),
     [status, update] = useState(""),
     id = useRef("");
+  const isStudio = i === 3;
+  const serviceName = isStudio ? contentStudio.name : services[i].name;
+  const pickedPrice = isStudio
+    ? contentStudio.price
+    : plans[i]?.find((p) => p.title === plan)?.price;
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (status === "sending") return;
@@ -187,8 +402,8 @@ function Brief({ selection }: { selection: Modal }) {
     if (direct) {
       const message = [
         "Hi Devendra! I found DekhJi Studios through your website.",
-        services[i].name,
-        plan,
+        serviceName,
+        plan && plan !== serviceName ? plan : "",
         data.name,
         data.email,
         data.brief,
@@ -208,7 +423,7 @@ function Brief({ selection }: { selection: Modal }) {
           ...data,
           id: id.current,
           plan,
-          project: services[i].name,
+          project: serviceName,
         }),
       });
       if (!res.ok || !((await res.json()) as { received: boolean }).received)
@@ -276,13 +491,15 @@ function Brief({ selection }: { selection: Modal }) {
                 {s.name}
               </option>
             ))}
+            <option value={3}>{contentStudio.name}</option>
           </select>
           <ChevronDown size={18} />
         </span>
       </label>
       {plan && (
         <div className="picked">
-          {plan} · {plans[i].find((p) => p.title === plan)?.price}
+          {plan}
+          {pickedPrice ? " · " + pickedPrice : ""}
           <button
             type="button"
             onClick={() => setPlan("")}
@@ -299,12 +516,13 @@ function Brief({ selection }: { selection: Modal }) {
           required
           minLength={8}
           maxLength={1600}
-          rows={4}
+          rows={3}
           placeholder={
             [
               "Tell us about your podcast, episode length and goals.",
               "Tell us about your product, shoot location and timeline.",
               "Tell us about the business and the story behind it.",
+              "Tell us how many videos you need each month and your goals.",
             ][i]
           }
         />
@@ -332,12 +550,26 @@ function Brief({ selection }: { selection: Modal }) {
 }
 function Popup({ m, close }: { m: Modal; close: () => void }) {
   const d = useRef<HTMLDialogElement>(null);
+  const vidRef = useRef<HTMLVideoElement>(null);
   const mix = m.index < 0;
   useEffect(() => {
     const el = d.current!;
     el.showModal();
     document.body.style.overflow = "hidden";
+    const pause = () => {
+      if (vidRef.current && !vidRef.current.paused) vidRef.current.pause();
+    };
+    const onVisibility = () => {
+      if (document.hidden) pause();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", pause);
+    window.addEventListener("blur", pause);
     return () => {
+      pause();
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", pause);
+      window.removeEventListener("blur", pause);
       el.close();
       document.body.style.overflow = "";
     };
@@ -361,17 +593,21 @@ function Popup({ m, close }: { m: Modal; close: () => void }) {
         ) : (
           <>
             <h3 id="dialog-title">
-              {mix ? "Studio showreel" : services[m.index].project}
+              {mix ? showreel.label : services[m.index].project}
             </h3>
             <video
+              ref={vidRef}
               autoPlay
               playsInline
-              muted
               controls
-              aria-label="Silent motion concept"
-              src={mix ? "/showreel.mp4" : "/reel-" + m.index + ".mp4"}
+              aria-label={
+                mix
+                  ? "Studio showreel video"
+                  : services[m.index].project + " video"
+              }
+              src={mix ? showreel.src : reels[m.index].full}
             />
-            <p>Concept edit · AI imagery · No audio</p>
+            <p>{mix ? showreel.caption : reels[m.index].label}</p>
             <span className="sr">
               {(mix ? services : [services[m.index]])
                 .map((x) => x.example)
@@ -384,10 +620,10 @@ function Popup({ m, close }: { m: Modal; close: () => void }) {
   );
 }
 const nav = [
-  ["Work", "work"],
-  ["Services", "services"],
-  ["Pricing", "pricing"],
-  ["About", "about"],
+  ["Work", "/#work"],
+  ["Services", "/#services"],
+  ["Pricing", "/pricing"],
+  ["About", "/about"],
 ];
 export function Shell({ children }: { children: ReactNode }) {
   const [m, set] = useState<Modal | null>(null),
@@ -420,73 +656,86 @@ export function Shell({ children }: { children: ReactNode }) {
         set(x);
       }}
     >
-      <a className="skip" href="#main">
-        Skip to content
-      </a>
-      <header>
-        <div className="wrap top">
-          <a href="/" aria-label="DekhJi Studios home">
-            <img src="/logo.svg" width="154" height="60" alt="DekhJi Studios" />
-          </a>
-          <nav id="menu" className={open ? "open" : ""}>
-            {nav.map(([name, anchor]) => (
-              <a key={name} href={"/#" + anchor} onClick={() => toggle(false)}>
-                {name}
-              </a>
-            ))}
-          </nav>
-          <div className="actions">
-            <Chat />
-            <button
-              className="mobile"
-              aria-controls="menu"
-              aria-expanded={open}
-              aria-label="Toggle menu"
-              onClick={() => toggle(!open)}
-            >
-              {open ? <X /> : <Menu />}
-            </button>
-          </div>
-        </div>
-      </header>
-      {children}
-      <footer>
-        <div className="wrap">
-          <div className="last">
-            <h2>
-              Got a story<em>?</em>
-            </h2>
-            <div className="channels">
-              <Chat />
-              <a
-                className="line"
-                href="mailto:devendra01032006@gmail.com?subject=DekhJi%20Studios%20project%20enquiry"
-              >
-                devendra01032006@gmail.com
-              </a>
-            </div>
-          </div>
-          <div className="foot">
-            <a href="/">
+      <ModalOpen.Provider value={Boolean(m)}>
+        <a className="skip" href="#main">
+          Skip to content
+        </a>
+        <header>
+          <div className="wrap top">
+            <a href="/" aria-label="DekhJi Studios home">
               <img
-                src="/cream.svg"
+                src="/logo.svg"
                 width="154"
                 height="60"
                 alt="DekhJi Studios"
               />
             </a>
-            <div>
-              {services.map((s) => (
-                <a key={s.slug} href={"/" + s.slug}>
-                  {s.name}
+            <nav id="menu" className={open ? "open" : ""}>
+              {nav.map(([name, href]) => (
+                <a key={name} href={href} onClick={() => toggle(false)}>
+                  {name}
                 </a>
               ))}
+            </nav>
+            <div className="actions">
+              <Chat />
+              <button
+                className="mobile"
+                aria-controls="menu"
+                aria-expanded={open}
+                aria-label="Toggle menu"
+                onClick={() => toggle(!open)}
+              >
+                {open ? <X /> : <Menu />}
+              </button>
             </div>
-            <span>© DekhJi Studios · Jaipur, India</span>
           </div>
-        </div>
-      </footer>
-      {m && <Popup m={m} close={() => set(null)} />}
+        </header>
+        {children}
+        <footer>
+          <div className="wrap">
+            <div className="last">
+              <h2>
+                Got a story<em>?</em>
+              </h2>
+              <div className="channels">
+                <Chat />
+                <a
+                  className="line"
+                  href={
+                    "mailto:" +
+                    profile.email +
+                    "?subject=DekhJi%20Studios%20project%20enquiry"
+                  }
+                >
+                  {profile.email}
+                </a>
+              </div>
+            </div>
+            <div className="foot">
+              <a href="/">
+                <img
+                  src="/cream.svg"
+                  width="154"
+                  height="60"
+                  alt="DekhJi Studios"
+                />
+              </a>
+              <div>
+                {services.map((s) => (
+                  <a key={s.slug} href={"/" + s.slug}>
+                    {s.name}
+                  </a>
+                ))}
+                <a href="/pricing">Pricing</a>
+                <a href="/about">About</a>
+              </div>
+              <span>© DekhJi Studios · Jaipur, India</span>
+            </div>
+          </div>
+        </footer>
+        {m && <Popup m={m} close={() => set(null)} />}
+      </ModalOpen.Provider>
     </Show.Provider>
   );
 }

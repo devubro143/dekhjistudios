@@ -1,5 +1,5 @@
 import { Play, MapPin, Plus } from "lucide-react";
-import { meta, common, services } from "./data";
+import { meta, common, services, profile } from "./data";
 import { Start, PlayFilm, Plans } from "./interactive";
 import { Faq, Poster, Spark } from "./sections";
 export const metadata = meta(
@@ -118,7 +118,9 @@ export default function Home() {
           <h2>
             In the cut<em>.</em>
           </h2>
-          <p>Three studio concepts. Tap a frame to play.</p>
+          <p>
+            Auto-plays quietly on scroll, pauses when you leave. Tap for sound.
+          </p>
         </div>
         <div className="posters">
           {services.map((s, i) => (
@@ -161,25 +163,37 @@ export default function Home() {
           </div>
         </div>
       </section>
-      <Plans />
+      <Plans showPricingLink />
       <section className="about" id="about">
         <div className="wrap split">
           <div>
             <Spark />
             <h2>Meet the studio.</h2>
+            <div className="profile-chip">
+              <div className="avatar" aria-hidden="true">
+                {profile.photo ? (
+                  <img src={profile.photo} alt={profile.name} />
+                ) : (
+                  profile.initials
+                )}
+              </div>
+              <div>
+                <strong>{profile.name}</strong>
+                <span>{profile.role}</span>
+                <small>{profile.location}</small>
+              </div>
+            </div>
           </div>
           <div>
-            <p>Hi, I’m Devendra Gupta, founder and host of DekhJi Studios.</p>
-            <p>
-              My favourite place to start a shoot is behind the counter. What do
-              customers ask every day? Which product took five tries to get
-              right? Those answers are often the opening lines of our videos.
-            </p>
-            <p>
-              I’m based in Jaipur and work with podcast creators across India in
-              Hindi, Hinglish and English.
-            </p>
-            <Start>Work with me</Start>
+            {profile.bio.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+            <div className="actions">
+              <Start>Work with me</Start>
+              <a className="line" href="/about">
+                Full creator profile
+              </a>
+            </div>
           </div>
         </div>
       </section>
